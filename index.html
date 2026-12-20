@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Korsan Hazinesi</title>
+<style>
+  :root {
+    --ink: #1e293b;
+    --muted: #475569;
+    --border: #94a3b8;
+    --primary: #0f172a;
+    --accent: #d97706;
+    --gold: #ffd54f;
+    --win: #15803d;
+    --win-bg: #dcfce7;
+    --lose: #b91c1c;
+    --lose-bg: #fee2e2;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #0b192c;
+    color: var(--ink);
+    display: flex;
+    justify-content: center;
+    min-height: 100vh;
+  }
+
+  /* Ana Uygulama Kapsayıcısı + Korsan Gemisi Arka Planı (.jpeg) */
+  .app {
+    width: 100%;
+    max-width: 440px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.45);
+    position: relative;
+    overflow: hidden;
+    background-color: #0d2137;
+    background-image:
+      linear-gradient(180deg, rgba(10, 25, 47, 0.42) 0%, rgba(10, 25, 47, 0.58) 55%, rgba(7, 17, 31, 0.78) 100%),
+      url("gorseller/gemi.jpeg");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+
+  /* Ekran Yönetimi */
+  .screen {
+    display: none;
+    flex-direction: column;
+    flex: 1;
+    min-height: 100vh;
+    position: relative;
+    z-index: 1;
+  }
+  .screen.active { display: flex; }
+
+  /* Üst Başlık */
+  header {
+    padding: 16px 16px 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.18);
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  header h1 {
+    font-size: 21px;
+    text-align: center;
+    letter-spacing: 0.2px;
+    color: #fef3c7;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.6);
+  }
+  .nav-back {
+    position: absolute;
+    left: 10px;
+    background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.28);
+    font-size: 22px;
+    font-weight: 700;
+    color: #fef3c7;
+    padding: 4px 11px;
+    cursor: pointer;
+    border-radius: 9px;
+  }
+  .nav-back:active { background: rgba(255,255,255,0.28); }
+
+  /* 1 / 2 Oyunculu Üst Sekmeler */
+  .player-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 12px 16px 6px;
+    background: rgba(15, 23, 42, 0.35);
+  }
+  .player-tab {
+    padding: 11px 8px;
+    font-size: 14px;
+    font-weight: 800;
+    border-radius: 10px;
+    border: 1.5px solid rgba(255,255,255,0.35);
+    background: rgba(255,255,255,0.14);
+    color: #e2e8f0;
+    cursor: pointer;
+    transition: all 0.15s;
+    backdrop-filter: blur(4px);
+  }
+  .player-tab.active {
+    background: linear-gradient(180deg, #f59e0b, #b45309);
+    color: #fff;
+    border-color: #fde68a;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.35);
+  }
+
+  .panel { display: none; flex-direction: column; flex: 1; }
+  .panel.active { display: flex; }
+
+  .screen-subtitle {
+    text-align: center;
+    font-size: 14px;
+    color: #fef3c7;
+    font-weight: 700;
+    padding: 10px 16px 6px;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.7);
+  }
+
+  /* 1. Bölüm Seçim Ekranı — Harita Butonları (gorseller/harita.jpeg) */
+  .level-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    padding: 8px 14px 26px;
+    overflow-y: auto;
+    flex: 1;
+  }
+  .level-btn {
+    position: relative;
+    height: 62px;
+    padding: 6px 4px;
+    font-size: 12.5px;
+    font-weight: 900;
+    color: #2b1808;
+    border: 1.5px solid #7c4d21;
+    border-radius: 8px;
+    background-image:
+      linear-gradient(rgba(255, 248, 225, 0.25), rgba(255, 248, 225, 0.25)),
+      url("gorseller/harita.jpeg");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4);
+    cursor: pointer;
+    text-shadow:
+      0 1px 2px rgba(255, 255, 255, 0.9),
+      0 0 4px rgba(255, 248, 220, 0.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.12s, box-shadow 0.12s;
+  }
+  .level-btn:active {
+    transform: scale(0.94);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  }
+
+  /* 2 Oyunculu Kurulum Paneli */
+  .two-player-setup {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 24px;
+    gap: 14px;
+    margin: 20px 16px;
+    background: rgba(255, 255, 255, 0.90);
+    border-radius: 16px;
+    border: 2px solid #cbd5e1;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+  }
+  .two-player-setup label {
+    font-size: 16px;
+    font-weight: 800;
+    text-align: center;
+    color: var(--ink);
+  }
+  .two-player-setup input {
+    width: 100%;
+    padding: 14px;
+    font-size: 22px;
+    font-weight: 800;
+    text-align: center;
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    outline: none;
+    background: #f8fafc;
+    color: var(--ink);
+  }
+  .input-error {
+    font-size: 13px;
+    color: var(--lose);
+    text-align: center;
+    min-height: 18px;
+    font-weight: 700;
+  }
+
+  /* 2. Seviye Seçim Ekranı — Özel Temalı Butonlar */
+  .mode-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 16px;
+    padding: 20px 24px 48px;
+  }
+  .selected-badge {
+    text-align: center;
+    font-size: 16px;
+    font-weight: 800;
+    color: #2b1808;
+    background: linear-gradient(135deg, #f3e0b5, #d9b26a);
+    border: 2px solid #7c4d21;
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 6px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+  }
+  .mode-btn {
+    width: 100%;
+    padding: 16px 20px;
+    font-size: 20px;
+    font-weight: 800;
+    border-radius: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    transition: transform 0.12s, box-shadow 0.12s;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.35);
+  }
+  .mode-btn:active { transform: scale(0.97); }
+  .mode-btn .mode-icon {
+    width: 48px;
+    height: 48px;
+    object-fit: cover;
+    border-radius: 10px;
+    flex-shrink: 0;
+  }
+
+  /* Kolay: Açık renklerde, ekstra görsel içermeyen sade buton */
+  .mode-btn.mode-easy {
+    background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+    color: #1e293b;
+    border: 2px solid #cbd5e1;
+  }
+
+  /* Orta: Korsan görselli buton */
+  .mode-btn.mode-medium {
+    background: linear-gradient(135deg, #fef3c7 0%, #d97706 100%);
+    color: #29160a;
+    border: 2px solid #92400e;
+  }
+
+  /* Zor: Kafatası görselli, koyu lacivert/siyah tema */
+  .mode-btn.mode-hard {
+    background: linear-gradient(135deg, #1e293b 0%, #091326 60%, #020617 100%);
+    color: #f8fafc;
+    border: 2px solid #475569;
+  }
+
+  /* 3. Oyun Ekranı */
+  .game-info-bar {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    padding: 8px 16px 2px;
+    font-size: 13px;
+    font-weight: 800;
+    color: #fde68a;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.7);
+  }
+  .scoreboard {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 8px 16px;
+  }
+  .score-box {
+    border: 2px solid rgba(255, 255, 255, 0.5);
+    border-radius: 12px;
+    padding: 9px;
+    text-align: center;
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(4px);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.22);
+  }
+  .score-label { font-size: 13px; color: var(--muted); font-weight: 700; }
+  .score-val { font-size: 28px; font-weight: 800; margin-top: 2px; color: var(--primary); }
+
+  .turn-banner {
+    margin: 4px 16px 8px;
+    padding: 9px;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 800;
+    border-radius: 10px;
+    background: rgba(241, 245, 249, 0.92);
+    color: var(--ink);
+    box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+  }
+  .turn-banner.win { background: var(--win-bg); color: var(--win); }
+  .turn-banner.lose { background: var(--lose-bg); color: var(--lose); }
+  .turn-banner.draw { background: #fef3c7; color: #b45309; }
+
+  .meta {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 16px 6px;
+    font-size: 12px;
+    color: #f1f5f9;
+    font-weight: 700;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+  }
+
+  /* Sandık Alanı + Sağ/Sol Hızlı Kaydırma Okları + Kalın Kaydırma Çubuğu */
+  .chest-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 6px 0;
+  }
+  .chest-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 8px;
+  }
+  .scroll-arrow {
+    width: 36px;
+    height: 76px;
+    flex-shrink: 0;
+    border: 2px solid #fde68a;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.78);
+    color: #fde68a;
+    font-size: 24px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+  }
+  .scroll-arrow:active {
+    background: #d97706;
+    color: #fff;
+  }
+  .chest-scroll {
+    flex: 1;
+    display: flex;
+    gap: 10px;
+    overflow-x: scroll;
+    padding: 12px 4px 18px;
+    scroll-behavior: smooth;
+    align-items: center;
+    scrollbar-width: auto;
+    scrollbar-color: #f59e0b rgba(15, 23, 42, 0.55);
+  }
+  .chest-scroll::-webkit-scrollbar {
+    height: 14px;
+  }
+  .chest-scroll::-webkit-scrollbar-track {
+    background: rgba(15, 23, 42, 0.55);
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.22);
+  }
+  .chest-scroll::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, #fbbf24, #b45309);
+    border-radius: 999px;
+    border: 2px solid rgba(15, 23, 42, 0.55);
+  }
+
+  /* Sandık Kartı (gorseller/sandik.jpeg) */
+  .chest {
+    position: relative;
+    width: 84px;
+    height: 92px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.36);
+    border: 2px solid rgba(255,255,255,0.18);
+    opacity: 0.62;
+    filter: grayscale(35%);
+    overflow: hidden;
+    transition: transform 0.15s, border-color 0.15s, opacity 0.15s;
+  }
+  .chest img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  /* Sandığın üzerinde altın renginde değer */
+  .chest .gold-val {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 21px;
+    font-weight: 900;
+    color: #ffe066;
+    text-shadow:
+      0 2px 4px #000,
+      0 0 8px rgba(245, 158, 11, 0.95),
+      -1px -1px 0 #5c2d06,
+      1px -1px 0 #5c2d06,
+      -1px 1px 0 #5c2d06,
+      1px 1px 0 #5c2d06;
+    pointer-events: none;
+    letter-spacing: -0.5px;
+  }
+
+  .chest.selectable {
+    opacity: 1;
+    filter: none;
+    cursor: pointer;
+    box-shadow: 0 6px 14px rgba(0,0,0,0.45);
+  }
+  .chest.selectable:active { transform: scale(0.94); }
+  .chest.edge-left {
+    border: 3px solid #fbbf24;
+  }
+  .chest.edge-right {
+    border: 3px solid #60a5fa;
+  }
+
+  .last-move-note {
+    text-align: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fef3c7;
+    padding: 4px 16px 8px;
+    min-height: 22px;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.85);
+  }
+
+  /* Sabit Alt Butonlar */
+  .sticky-footer {
+    position: sticky;
+    bottom: 0;
+    background: rgba(15, 23, 42, 0.72);
+    backdrop-filter: blur(8px);
+    border-top: 1px solid rgba(255,255,255,0.18);
+    padding: 12px 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  button.action-btn {
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 800;
+    padding: 13px;
+    border-radius: 11px;
+    border: none;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  button.action-btn:active:not(:disabled) { transform: scale(0.97); }
+  button.action-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+  .btn-dark { background: #0f172a; color: #fef3c7; border: 1.5px solid #fbbf24 !important; }
+  .btn-outline {
+    background: rgba(255,255,255,0.92);
+    color: #0f172a;
+    border: 1.5px solid #0f172a !important;
+  }
+  .btn-restart {
+    background: #e2e8f0;
+    color: #0f172a;
+    font-size: 13px !important;
+    padding: 10px !important;
+  }
+  .btn-next {
+    background: linear-gradient(180deg, #f59e0b, #b45309);
+    color: #fff;
+    font-size: 13px !important;
+    padding: 10px !important;
+  }
+
+  /* "Neden bu sandık?" Modal Ekranı */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.72);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 16px;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    width: 100%;
+    max-width: 410px;
+    background: #ffffff;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 20px 45px rgba(0,0,0,0.45);
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .modal-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px;
+    border-bottom: 1px solid #cbd5e1;
+    background: #0f172a;
+    color: #fef3c7;
+  }
+  .back-btn {
+    background: none;
+    border: none;
+    color: #fef3c7;
+    font-size: 20px;
+    font-weight: 700;
+    padding: 2px 8px;
+    cursor: pointer;
+  }
+  .modal-header h2 { font-size: 18px; }
+
+  .modal-body { padding: 16px; overflow-y: auto; }
+  .section-title { font-size: 14px; font-weight: 700; margin-bottom: 8px; color: #0f172a; }
+
+  .algo-badge {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: #0f172a;
+    margin-bottom: 12px;
+  }
+
+  .snapshot-row {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+  }
+  .snap-chest {
+    position: relative;
+    min-width: 64px;
+    height: 68px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    background: #f1f5f9;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .snap-chest.chosen {
+    border: 3px solid #b45309;
+    box-shadow: 0 0 8px rgba(245, 158, 11, 0.7);
+  }
+  .snap-chest img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .snap-chest .gold-val {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 16px;
+    font-weight: 900;
+    color: #ffe066;
+    text-shadow: 0 1px 3px #000, -1px -1px 0 #5c2d06, 1px 1px 0 #5c2d06;
+  }
+
+  .diff-table {
+    border: 1.5px solid #0f172a;
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+  .diff-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 14px;
+    font-size: 15px;
+    font-weight: 700;
+    border-bottom: 1px solid #cbd5e1;
+  }
+  .diff-row:last-child { border-bottom: none; }
+  .diff-row.winner { background: #fef3c7; }
+
+  .explain-box {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: #1e293b;
+    margin-bottom: 14px;
+  }
+  .explain-formula {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.5px;
+    background: #e2e8f0;
+    padding: 6px 8px;
+    border-radius: 6px;
+    margin: 6px 0;
+    display: block;
+  }
+
+  .verdict {
+    padding: 12px;
+    border-radius: 10px;
+    background: #e2e8f0;
+    font-weight: 800;
+    font-size: 15px;
+    text-align: center;
+    color: #0f172a;
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- 1. GİRİŞ / BÖLÜM SEÇİM EKRANI -->
+  <section class="screen active" id="screenLevels">
+    <header>
+      <h1>Korsan Hazinesi</h1>
+    </header>
+
+    <div class="player-tabs">
+      <button class="player-tab active" id="tab1P">1 Oyunculu</button>
+      <button class="player-tab" id="tab2P">2 Oyunculu</button>
+    </div>
+
+    <!-- 1 Oyunculu: 200 Bölüm Listesi (Harita Butonları) -->
+    <div class="panel active" id="panel1P">
+      <div class="screen-subtitle">Bölüm Seçin</div>
+      <div class="level-grid" id="levelGrid"></div>
+    </div>
+
+    <!-- 2 Oyunculu: Sandık Sayısı Sorma Ekranı -->
+    <div class="panel" id="panel2P">
+      <div class="two-player-setup">
+        <label for="twoPlayerCount">Kaç sandıklı oynamak istiyorsunuz:</label>
+        <input type="number" id="twoPlayerCount" min="2" max="100" value="6" inputmode="numeric">
+        <div class="input-error" id="twoPlayerError"></div>
+        <button class="action-btn btn-dark" id="btnStart2P">Oyunu Başlat</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. SEVİYE SEÇİM EKRANI -->
+  <section class="screen" id="screenModes">
+    <header>
+      <button class="nav-back" id="btnBackToLevels" aria-label="Bölüm seçimine dön">&lt;</button>
+      <h1>Zorluk Seçin</h1>
+    </header>
+    <div class="mode-container">
+      <div class="selected-badge" id="selectedLevelBadge">Bölüm 1</div>
+
+      <!-- Kolay: Açık renk, şapka görselli buton (.jpeg) -->
+<button class="mode-btn mode-easy" data-mode="easy">
+  <img class="mode-icon" src="gorseller/sapka.jpeg" alt="Kolay seviye şapka">
+  <span>Kolay</span>
+</button>
+
+      <!-- Orta: Korsan görselli buton (.jpeg) -->
+      <button class="mode-btn mode-medium" data-mode="medium">
+        <img class="mode-icon" src="gorseller/korsan.jpeg" alt="Orta seviye korsan">
+        <span>Orta</span>
+      </button>
+
+      <!-- Zor: Kafatası görselli, koyu tema buton (.jpeg) -->
+      <button class="mode-btn mode-hard" data-mode="hard">
+        <img class="mode-icon" src="gorseller/kafatasi.jpeg" alt="Zor seviye kafatası">
+        <span>Zor</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- 3. OYUN EKRANI (1 Oyunculu) -->
+  <section class="screen" id="screenGame">
+    <header>
+      <button class="nav-back" id="btnBackToModes" aria-label="Zorluk seçimine dön">&lt;</button>
+      <h1>Korsan Hazinesi</h1>
+    </header>
+
+    <div class="game-info-bar">
+      <span id="gameLevelLabel">Bölüm 1</span>
+      <span>•</span>
+      <span id="gameModeLabel">Zor</span>
+    </div>
+
+    <div class="scoreboard">
+      <div class="score-box">
+        <div class="score-label">Oyuncu</div>
+        <div class="score-val" id="playerScore">0</div>
+      </div>
+      <div class="score-box">
+        <div class="score-label">Bilgisayar</div>
+        <div class="score-val" id="aiScore">0</div>
+      </div>
+    </div>
+
+    <div class="turn-banner" id="turnBanner">Sıra sizde</div>
+
+    <div class="meta">
+      <span id="chestCountInfo">Kalan sandık: 4</span>
+      <span id="firstTurnInfo">İlk hamle: Bilgisayar</span>
+    </div>
+
+    <div class="chest-area">
+      <div class="chest-wrapper">
+        <button class="scroll-arrow" id="btnScrollStart" aria-label="En sola git">&#8249;</button>
+        <div class="chest-scroll" id="chestRow"></div>
+        <button class="scroll-arrow" id="btnScrollEnd" aria-label="En sağa git">&#8250;</button>
+      </div>
+      <div class="last-move-note" id="lastMoveNote"></div>
+    </div>
+
+    <div class="sticky-footer">
+      <div class="btn-row">
+        <button class="action-btn btn-dark" id="btnLeft">Solu al</button>
+        <button class="action-btn btn-dark" id="btnRight">Sağı al</button>
+      </div>
+      <button class="action-btn btn-outline" id="btnWhy" disabled>Neden bu sandık?</button>
+      <div class="btn-row">
+        <button class="action-btn btn-restart" id="btnRestart">Yeniden Başlat</button>
+        <button class="action-btn btn-next" id="btnNextLevel">Sonraki Bölüm</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. OYUN EKRANI (2 Oyunculu - Sade) -->
+  <section class="screen" id="screenGame2P">
+    <header>
+      <button class="nav-back" id="btnBackFrom2P" aria-label="Geri dön">&lt;</button>
+      <h1>2 Oyunculu</h1>
+    </header>
+
+    <div class="scoreboard">
+      <div class="score-box">
+        <div class="score-label">1. Oyuncu</div>
+        <div class="score-val" id="p1Score">0</div>
+      </div>
+      <div class="score-box">
+        <div class="score-label">2. Oyuncu</div>
+        <div class="score-val" id="p2Score">0</div>
+      </div>
+    </div>
+
+    <div class="turn-banner" id="turnBanner2P">Sıra: 1. Oyuncu</div>
+
+    <div class="chest-area">
+      <div class="chest-wrapper">
+        <button class="scroll-arrow" id="btnScrollStart2P" aria-label="En sola git">&#8249;</button>
+        <div class="chest-scroll" id="chestRow2P"></div>
+        <button class="scroll-arrow" id="btnScrollEnd2P" aria-label="En sağa git">&#8250;</button>
+      </div>
+    </div>
+
+    <div class="sticky-footer">
+      <div class="btn-row">
+        <button class="action-btn btn-dark" id="btnLeft2P">Solu al</button>
+        <button class="action-btn btn-dark" id="btnRight2P">Sağı al</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- "Neden bu sandık?" Modal -->
+<div class="modal-overlay" id="whyModal">
+  <div class="modal">
+    <div class="modal-header">
+      <button class="back-btn" id="btnCloseModal" aria-label="Geri">&lt;</button>
+      <h2>Neden bu sandık?</h2>
+    </div>
+    <div class="modal-body">
+      <div class="algo-badge" id="modalAlgoBadge">Dinamik Programlama</div>
+
+      <div class="section-title">Karar anındaki dizi</div>
+      <div class="snapshot-row" id="modalSnapshot"></div>
+
+      <div class="section-title" id="modalTableTitle">Beklenen puan farkı</div>
+      <div class="diff-table">
+        <div class="diff-row" id="modalLeftRow">
+          <span id="modalLeftLabel">Sol uç</span>
+          <span id="modalLeftVal">0</span>
+        </div>
+        <div class="diff-row" id="modalRightRow">
+          <span id="modalRightLabel">Sağ uç</span>
+          <span id="modalRightVal">0</span>
+        </div>
+      </div>
+
+      <div class="section-title">Algoritma açıklaması</div>
+      <div class="explain-box" id="modalExplainBox"></div>
+
+      <div class="verdict" id="modalVerdict"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Bölüm numarasına göre sabit (deterministik) PRNG (Mulberry32)
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function() {
+      a |= 0;
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function getChestCount(level) {
+    const count = 4 + 2 * Math.floor((level - 1) / 2);
+    return Math.min(100, count);
+  }
+
+  function generateLevel(level) {
+    if (level === 1) {
+      return {
+        chests: [4, 8, 1, 3],
+        firstTurn: 'ai'
+      };
+    }
+
+    const n = getChestCount(level);
+    const rng = mulberry32(level * 10007 + 2026);
+    const pool = [];
+    for (let v = 1; v <= 2 * n; v++) pool.push(v);
+
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+
+    const chests = pool.slice(0, n);
+    const firstTurn = rng() < 0.5 ? 'ai' : 'player';
+    return { chests, firstTurn };
+  }
+
+  function generateRandomChests(n) {
+    const pool = [];
+    for (let v = 1; v <= 2 * n; v++) pool.push(v);
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    return pool.slice(0, n);
+  }
+
+  function solveDP(arr, l, r) {
+    const m = r - l + 1;
+    const dp = Array.from({ length: m }, () => new Int32Array(m));
+
+    for (let i = 0; i < m; i++) {
+      dp[i][i] = arr[l + i];
+    }
+
+    for (let len = 2; len <= m; len++) {
+      for (let i = 0; i <= m - len; i++) {
+        const j = i + len - 1;
+        const takeLeft = arr[l + i] - dp[i + 1][j];
+        const takeRight = arr[l + j] - dp[i][j - 1];
+        dp[i][j] = takeLeft >= takeRight ? takeLeft : takeRight;
+      }
+    }
+
+    if (m === 1) {
+      return {
+        leftDiff: arr[l],
+        rightDiff: arr[l],
+        oppIfLeft: 0,
+        oppIfRight: 0,
+        bestSide: 'left',
+        isSingle: true
+      };
+    }
+
+    const oppIfLeft = dp[1][m - 1];
+    const oppIfRight = dp[0][m - 2];
+    const leftDiff = arr[l] - oppIfLeft;
+    const rightDiff = arr[r] - oppIfRight;
+    const bestSide = leftDiff >= rightDiff ? 'left' : 'right';
+
+    return { leftDiff, rightDiff, oppIfLeft, oppIfRight, bestSide, isSingle: false };
+  }
+
+  const modeNames = { easy: 'Kolay', medium: 'Orta', hard: 'Zor' };
+
+  // Ekran Elemanları
+  const screenLevels = document.getElementById('screenLevels');
+  const screenModes = document.getElementById('screenModes');
+  const screenGame = document.getElementById('screenGame');
+  const screenGame2P = document.getElementById('screenGame2P');
+
+  const tab1P = document.getElementById('tab1P');
+  const tab2P = document.getElementById('tab2P');
+  const panel1P = document.getElementById('panel1P');
+  const panel2P = document.getElementById('panel2P');
+
+  const levelGrid = document.getElementById('levelGrid');
+  const twoPlayerCountInput = document.getElementById('twoPlayerCount');
+  const twoPlayerError = document.getElementById('twoPlayerError');
+  const btnStart2P = document.getElementById('btnStart2P');
+
+  const selectedLevelBadge = document.getElementById('selectedLevelBadge');
+  const btnBackToLevels = document.getElementById('btnBackToLevels');
+  const btnBackToModes = document.getElementById('btnBackToModes');
+  const btnBackFrom2P = document.getElementById('btnBackFrom2P');
+  const gameLevelLabel = document.getElementById('gameLevelLabel');
+  const gameModeLabel = document.getElementById('gameModeLabel');
+
+  const playerScoreEl = document.getElementById('playerScore');
+  const aiScoreEl = document.getElementById('aiScore');
+  const turnBannerEl = document.getElementById('turnBanner');
+  const chestCountInfoEl = document.getElementById('chestCountInfo');
+  const firstTurnInfoEl = document.getElementById('firstTurnInfo');
+  const chestRowEl = document.getElementById('chestRow');
+  const btnScrollStart = document.getElementById('btnScrollStart');
+  const btnScrollEnd = document.getElementById('btnScrollEnd');
+  const lastMoveNoteEl = document.getElementById('lastMoveNote');
+  const btnLeft = document.getElementById('btnLeft');
+  const btnRight = document.getElementById('btnRight');
+  const btnWhy = document.getElementById('btnWhy');
+  const btnRestart = document.getElementById('btnRestart');
+  const btnNextLevel = document.getElementById('btnNextLevel');
+  const whyModal = document.getElementById('whyModal');
+  const btnCloseModal = document.getElementById('btnCloseModal');
+
+  // 2 Oyunculu Elemanlar
+  const p1ScoreEl = document.getElementById('p1Score');
+  const p2ScoreEl = document.getElementById('p2Score');
+  const turnBanner2PEl = document.getElementById('turnBanner2P');
+  const chestRow2PEl = document.getElementById('chestRow2P');
+  const btnScrollStart2P = document.getElementById('btnScrollStart2P');
+  const btnScrollEnd2P = document.getElementById('btnScrollEnd2P');
+  const btnLeft2P = document.getElementById('btnLeft2P');
+  const btnRight2P = document.getElementById('btnRight2P');
+
+  function showScreen(target) {
+    [screenLevels, screenModes, screenGame, screenGame2P].forEach(s => s.classList.remove('active'));
+    target.classList.add('active');
+    window.scrollTo(0, 0);
+  }
+
+  tab1P.addEventListener('click', () => {
+    tab1P.classList.add('active');
+    tab2P.classList.remove('active');
+    panel1P.classList.add('active');
+    panel2P.classList.remove('active');
+  });
+  tab2P.addEventListener('click', () => {
+    tab2P.classList.add('active');
+    tab1P.classList.remove('active');
+    panel2P.classList.add('active');
+    panel1P.classList.remove('active');
+    twoPlayerError.textContent = '';
+  });
+
+  let selectedLevel = 1;
+  let selectedMode = 'hard';
+  let state = {
+    level: 1,
+    mode: 'hard',
+    chests: [],
+    l: 0,
+    r: 0,
+    playerScore: 0,
+    aiScore: 0,
+    turn: 'ai',
+    firstTurn: 'ai',
+    lastExplanation: null,
+    aiTimer: null
+  };
+
+  let state2P = {
+    chests: [],
+    l: 0,
+    r: 0,
+    p1Score: 0,
+    p2Score: 0,
+    turn: 1
+  };
+
+  // 200 bölüm harita butonu
+  for (let i = 1; i <= 200; i++) {
+    const btn = document.createElement('button');
+    btn.className = 'level-btn';
+    btn.textContent = `Bölüm ${i}`;
+    btn.addEventListener('click', () => {
+      selectedLevel = i;
+      selectedLevelBadge.textContent = `Bölüm ${i}`;
+      showScreen(screenModes);
+    });
+    levelGrid.appendChild(btn);
+  }
+
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      selectedMode = btn.dataset.mode;
+      showScreen(screenGame);
+      startLevel();
+    });
+  });
+
+  btnBackToLevels.addEventListener('click', () => {
+    clearTimeout(state.aiTimer);
+    showScreen(screenLevels);
+  });
+  btnBackToModes.addEventListener('click', () => {
+    clearTimeout(state.aiTimer);
+    showScreen(screenModes);
+  });
+  btnBackFrom2P.addEventListener('click', () => {
+    showScreen(screenLevels);
+  });
+
+  btnNextLevel.addEventListener('click', () => {
+    if (selectedLevel >= 200) return;
+    clearTimeout(state.aiTimer);
+    selectedLevel += 1;
+    selectedLevelBadge.textContent = `Bölüm ${selectedLevel}`;
+    showScreen(screenModes);
+  });
+
+  btnScrollStart.addEventListener('click', () => {
+    chestRowEl.scrollTo({ left: 0, behavior: 'smooth' });
+  });
+  btnScrollEnd.addEventListener('click', () => {
+    chestRowEl.scrollTo({ left: chestRowEl.scrollWidth, behavior: 'smooth' });
+  });
+  btnScrollStart2P.addEventListener('click', () => {
+    chestRow2PEl.scrollTo({ left: 0, behavior: 'smooth' });
+  });
+  btnScrollEnd2P.addEventListener('click', () => {
+    chestRow2PEl.scrollTo({ left: chestRow2PEl.scrollWidth, behavior: 'smooth' });
+  });
+
+  function formatSigned(num) {
+    return num > 0 ? `+${num}` : `${num}`;
+  }
+
+  function startLevel() {
+    clearTimeout(state.aiTimer);
+    const data = generateLevel(selectedLevel);
+
+    state = {
+      level: selectedLevel,
+      mode: selectedMode,
+      chests: data.chests,
+      l: 0,
+      r: data.chests.length - 1,
+      playerScore: 0,
+      aiScore: 0,
+      turn: data.firstTurn,
+      firstTurn: data.firstTurn,
+      lastExplanation: null,
+      aiTimer: null
+    };
+
+    gameLevelLabel.textContent = `Bölüm ${selectedLevel}`;
+    gameModeLabel.textContent = modeNames[selectedMode];
+    lastMoveNoteEl.textContent = '';
+    chestRowEl.scrollLeft = 0;
+    render();
+
+    if (state.turn === 'ai') {
+      scheduleAIMove();
+    }
+  }
+
+  function isGameOver() {
+    return state.l > state.r;
+  }
+
+  function render() {
+    playerScoreEl.textContent = state.playerScore;
+    aiScoreEl.textContent = state.aiScore;
+    const remaining = isGameOver() ? 0 : state.r - state.l + 1;
+    chestCountInfoEl.textContent = `Kalan sandık: ${remaining}`;
+    firstTurnInfoEl.textContent = `İlk hamle: ${state.firstTurn === 'ai' ? 'Bilgisayar' : 'Oyuncu'}`;
+
+    turnBannerEl.className = 'turn-banner';
+    if (isGameOver()) {
+      if (state.playerScore > state.aiScore) {
+        turnBannerEl.textContent = 'Kazandınız!';
+        turnBannerEl.classList.add('win');
+      } else if (state.aiScore > state.playerScore) {
+        turnBannerEl.textContent = 'Bilgisayar kazandı!';
+        turnBannerEl.classList.add('lose');
+      } else {
+        turnBannerEl.textContent = 'Oyun berabere bitti!';
+        turnBannerEl.classList.add('draw');
+      }
+    } else {
+      turnBannerEl.textContent = state.turn === 'player' ? 'Sıra sizde' : 'Bilgisayar düşünüyor...';
+    }
+
+    chestRowEl.innerHTML = '';
+    if (!isGameOver()) {
+      for (let i = state.l; i <= state.r; i++) {
+        const div = document.createElement('div');
+        div.className = 'chest';
+        const isLeft = i === state.l;
+        const isRight = i === state.r;
+
+        if (isLeft || isRight) {
+          div.classList.add('selectable');
+          if (isLeft) div.classList.add('edge-left');
+          else if (isRight) div.classList.add('edge-right');
+
+          div.addEventListener('click', () => {
+            if (state.turn === 'player' && !isGameOver()) {
+              takeChest('player', isLeft ? 'left' : 'right');
+            }
+          });
+        }
+
+        div.innerHTML = `<img src="gorseller/sandik.jpeg" alt="Sandık"><span class="gold-val">${state.chests[i]}</span>`;
+        chestRowEl.appendChild(div);
+      }
+    }
+
+    const canPlayerMove = !isGameOver() && state.turn === 'player';
+    btnLeft.disabled = !canPlayerMove;
+    btnRight.disabled = !canPlayerMove;
+    btnWhy.disabled = !((state.mode === 'medium' || state.mode === 'hard') && state.lastExplanation !== null);
+    btnNextLevel.disabled = selectedLevel >= 200;
+  }
+
+  function takeChest(who, side) {
+    if (isGameOver()) return;
+
+    const val = side === 'left' ? state.chests[state.l++] : state.chests[state.r--];
+    const sideText = side === 'left' ? 'sol' : 'sağ';
+
+    if (who === 'player') {
+      state.playerScore += val;
+      lastMoveNoteEl.textContent = `Siz ${sideText} uçtaki ${val} altını aldınız.`;
+      state.turn = 'ai';
+    } else {
+      state.aiScore += val;
+      lastMoveNoteEl.textContent = `Bilgisayar ${sideText} uçtaki ${val} altını aldı.`;
+      state.turn = 'player';
+    }
+
+    render();
+
+    if (!isGameOver() && state.turn === 'ai') {
+      scheduleAIMove();
+    }
+  }
+
+  function scheduleAIMove() {
+    state.aiTimer = setTimeout(() => {
+      if (isGameOver() || state.turn !== 'ai') return;
+
+      const leftVal = state.chests[state.l];
+      const rightVal = state.chests[state.r];
+      const snapshot = state.chests.slice(state.l, state.r + 1);
+      let chosenSide = 'left';
+
+      if (state.mode === 'easy') {
+        chosenSide = Math.random() < 0.5 ? 'left' : 'right';
+        state.lastExplanation = null;
+      } else if (state.mode === 'medium') {
+        chosenSide = leftVal >= rightVal ? 'left' : 'right';
+        state.lastExplanation = {
+          algo: 'greedy',
+          snapshot,
+          leftVal,
+          rightVal,
+          chosenSide,
+          isSingle: snapshot.length === 1
+        };
+      } else {
+        const dpResult = solveDP(state.chests, state.l, state.r);
+        chosenSide = dpResult.bestSide;
+        state.lastExplanation = {
+          algo: 'dp',
+          snapshot,
+          leftVal,
+          rightVal,
+          leftDiff: dpResult.leftDiff,
+          rightDiff: dpResult.rightDiff,
+          oppIfLeft: dpResult.oppIfLeft,
+          oppIfRight: dpResult.oppIfRight,
+          isSingle: dpResult.isSingle,
+          chosenSide
+        };
+      }
+
+      takeChest('ai', chosenSide);
+    }, 350);
+  }
+
+  function openWhyModal() {
+    const exp = state.lastExplanation;
+    if (!exp) return;
+
+    const snapEl = document.getElementById('modalSnapshot');
+    snapEl.innerHTML = '';
+    exp.snapshot.forEach((v, idx) => {
+      const box = document.createElement('div');
+      box.className = 'snap-chest';
+      const isChosen =
+        (exp.chosenSide === 'left' && idx === 0) ||
+        (exp.chosenSide === 'right' && idx === exp.snapshot.length - 1);
+      if (isChosen) box.classList.add('chosen');
+      box.innerHTML = `<img src="gorseller/sandik.jpeg" alt="Sandık"><span class="gold-val">${v}</span>`;
+      snapEl.appendChild(box);
+    });
+
+    const algoBadge = document.getElementById('modalAlgoBadge');
+    const tableTitle = document.getElementById('modalTableTitle');
+    const leftLabel = document.getElementById('modalLeftLabel');
+    const leftValEl = document.getElementById('modalLeftVal');
+    const rightLabel = document.getElementById('modalRightLabel');
+    const rightValEl = document.getElementById('modalRightVal');
+    const explainBox = document.getElementById('modalExplainBox');
+
+    leftLabel.textContent = `Sol uç (${exp.leftVal})`;
+    rightLabel.textContent = `Sağ uç (${exp.rightVal})`;
+
+    if (exp.algo === 'greedy') {
+      algoBadge.textContent = 'Açgözlü (Greedy) Strateji';
+      tableTitle.textContent = 'Anlık sandık değerleri';
+      leftValEl.textContent = `${exp.leftVal} altın`;
+      rightValEl.textContent = `${exp.rightVal} altın`;
+
+      if (exp.isSingle) {
+        explainBox.innerHTML = `Sırada yalnızca <strong>1 sandık (${exp.leftVal})</strong> kaldığı için bilgisayar doğrudan bu sandığı aldı.`;
+      } else if (exp.leftVal > exp.rightVal) {
+        explainBox.innerHTML = `Açgözlü (Greedy) algoritma geleceği veya rakibin sonraki hamlesini hesaplamaz; yalnızca o an erişebildiği iki ucu karşılaştırır. <strong>Sol uç (${exp.leftVal})</strong>, <strong>Sağ uç (${exp.rightVal})</strong> değerinden büyük olduğu için sol uç seçildi.`;
+      } else if (exp.rightVal > exp.leftVal) {
+        explainBox.innerHTML = `Açgözlü (Greedy) algoritma geleceği veya rakibin sonraki hamlesini hesaplamaz; yalnızca o an erişebildiği iki ucu karşılaştırır. <strong>Sağ uç (${exp.rightVal})</strong>, <strong>Sol uç (${exp.leftVal})</strong> değerinden büyük olduğu için sağ uç seçildi.`;
+      } else {
+        explainBox.innerHTML = `İki uçtaki sandık değerleri eşit olduğu için (${exp.leftVal} = ${exp.rightVal}), algoritma kural gereği <strong>Sol ucu</strong> tercih etti.`;
+      }
+    } else {
+      algoBadge.textContent = 'Dinamik Programlama (Optimal)';
+      tableTitle.textContent = 'Beklenen oyun sonu puan farkı';
+      leftValEl.textContent = formatSigned(exp.leftDiff);
+      rightValEl.textContent = formatSigned(exp.rightDiff);
+
+      if (exp.isSingle) {
+        explainBox.innerHTML = `Sırada yalnızca <strong>1 sandık (${exp.leftVal})</strong> kaldığı için net puan farkı <strong>${formatSigned(exp.leftDiff)}</strong> olur ve bilgisayar son sandığı alır.`;
+      } else {
+        const chosenName = exp.chosenSide === 'left' ? 'Sol uç' : 'Sağ uç';
+        const chosenVal = exp.chosenSide === 'left' ? exp.leftVal : exp.rightVal;
+        const chosenDiff = exp.chosenSide === 'left' ? exp.leftDiff : exp.rightDiff;
+        const otherDiff = exp.chosenSide === 'left' ? exp.rightDiff : exp.leftDiff;
+
+        explainBox.innerHTML =
+          `Dinamik programlama, <strong>rakibin de her turda en iyi hamleyi yapacağını</strong> varsayarak tüm alt aralıkları (<code>dp[i][j]</code>) hesaplar:<br>` +
+          `<span class="explain-formula">Sol (${exp.leftVal}): ${exp.leftVal} − (${formatSigned(exp.oppIfLeft)}) = ${formatSigned(exp.leftDiff)}</span>` +
+          `<span class="explain-formula">Sağ (${exp.rightVal}): ${exp.rightVal} − (${formatSigned(exp.oppIfRight)}) = ${formatSigned(exp.rightDiff)}</span>` +
+          `Burada çıkarılan değer, o hamleden sonra kalan dizide <strong>rakibin ulaşabileceği en iyi puan farkıdır</strong>. ` +
+          `<strong>${chosenName} (${chosenVal})</strong> seçildiğinde elde edilen <strong>${formatSigned(chosenDiff)}</strong> farkı diğer seçeneğe (<strong>${formatSigned(otherDiff)}</strong>) göre daha avantajlı olduğu için bilgisayar bu ucu aldı.`;
+      }
+    }
+
+    document.getElementById('modalLeftRow').classList.toggle('winner', exp.chosenSide === 'left');
+    document.getElementById('modalRightRow').classList.toggle('winner', exp.chosenSide === 'right');
+
+    const chosenText = exp.chosenSide === 'left' ? 'Sol uç seçildi.' : 'Sağ uç seçildi.';
+    document.getElementById('modalVerdict').textContent = `✓ ${chosenText}`;
+
+    whyModal.classList.add('open');
+  }
+
+  btnLeft.addEventListener('click', () => {
+    if (state.turn === 'player' && !isGameOver()) takeChest('player', 'left');
+  });
+  btnRight.addEventListener('click', () => {
+    if (state.turn === 'player' && !isGameOver()) takeChest('player', 'right');
+  });
+  btnRestart.addEventListener('click', startLevel);
+  btnWhy.addEventListener('click', openWhyModal);
+  btnCloseModal.addEventListener('click', () => whyModal.classList.remove('open'));
+  whyModal.addEventListener('click', (e) => {
+    if (e.target === whyModal) whyModal.classList.remove('open');
+  });
+
+  /* ================= 2 OYUNCULU MANTIĞI ================= */
+  btnStart2P.addEventListener('click', () => {
+    const n = parseInt(twoPlayerCountInput.value, 10);
+    if (isNaN(n) || n < 2 || n > 100) {
+      twoPlayerError.textContent = 'Lütfen 2 ile 100 arasında bir sayı girin.';
+      return;
+    }
+    twoPlayerError.textContent = '';
+
+    const chests = generateRandomChests(n);
+    state2P = {
+      chests,
+      l: 0,
+      r: chests.length - 1,
+      p1Score: 0,
+      p2Score: 0,
+      turn: 1
+    };
+
+    chestRow2PEl.scrollLeft = 0;
+    showScreen(screenGame2P);
+    render2P();
+  });
+
+  function isGameOver2P() {
+    return state2P.l > state2P.r;
+  }
+
+  function render2P() {
+    p1ScoreEl.textContent = state2P.p1Score;
+    p2ScoreEl.textContent = state2P.p2Score;
+
+    turnBanner2PEl.className = 'turn-banner';
+    if (isGameOver2P()) {
+      if (state2P.p1Score > state2P.p2Score) {
+        turnBanner2PEl.textContent = '1. Oyuncu kazandı!';
+        turnBanner2PEl.classList.add('win');
+      } else if (state2P.p2Score > state2P.p1Score) {
+        turnBanner2PEl.textContent = '2. Oyuncu kazandı!';
+        turnBanner2PEl.classList.add('win');
+      } else {
+        turnBanner2PEl.textContent = 'Berabere!';
+        turnBanner2PEl.classList.add('draw');
+      }
+    } else {
+      turnBanner2PEl.textContent = `Sıra: ${state2P.turn}. Oyuncu`;
+    }
+
+    chestRow2PEl.innerHTML = '';
+    if (!isGameOver2P()) {
+      for (let i = state2P.l; i <= state2P.r; i++) {
+        const div = document.createElement('div');
+        div.className = 'chest';
+        const isLeft = i === state2P.l;
+        const isRight = i === state2P.r;
+
+        if (isLeft || isRight) {
+          div.classList.add('selectable');
+          if (isLeft) div.classList.add('edge-left');
+          else if (isRight) div.classList.add('edge-right');
+
+          div.addEventListener('click', () => {
+            if (!isGameOver2P()) {
+              takeChest2P(isLeft ? 'left' : 'right');
+            }
+          });
+        }
+
+        div.innerHTML = `<img src="gorseller/sandik.jpeg" alt="Sandık"><span class="gold-val">${state2P.chests[i]}</span>`;
+        chestRow2PEl.appendChild(div);
+      }
+    }
+
+    const over = isGameOver2P();
+    btnLeft2P.disabled = over;
+    btnRight2P.disabled = over;
+  }
+
+  function takeChest2P(side) {
+    if (isGameOver2P()) return;
+    const val = side === 'left' ? state2P.chests[state2P.l++] : state2P.chests[state2P.r--];
+    if (state2P.turn === 1) {
+      state2P.p1Score += val;
+      state2P.turn = 2;
+    } else {
+      state2P.p2Score += val;
+      state2P.turn = 1;
+    }
+    render2P();
+  }
+
+  btnLeft2P.addEventListener('click', () => takeChest2P('left'));
+  btnRight2P.addEventListener('click', () => takeChest2P('right'));
+</script>
+</body>
+</html>
